@@ -1,0 +1,6 @@
+ansible
+paramiko
+argcomplete
+scp
+pyyaml
+selinux

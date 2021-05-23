@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+import sys
+import os
+import logging
+import argparse
+import subprocess
+
+scriptpath = sys.argv[0]
+scriptname = os.path.basename(scriptpath)
+progpath = os.path.dirname(os.path.abspath(scriptpath))
+progname = os.path.basename(progpath)
+
+logging.basicConfig(level=logging.NOTSET, 
+                    format = '%(asctime)s.%(msecs)03d %(levelname)s %(module)s '
+                             '%(funcName)s: %(message)s',
+                    datefmt = '%Y-%m-%d %H:%M:%S')
+log=logging.getLogger()
+
+
+def main():
+    global scriptpath
+    global scriptname
+    global progpath
+    global progname 
+    log.debug('scriptpath: \"{}\"'.format(scriptpath))
+    log.debug('scriptname: \"{}\"'.format(scriptname))
+    log.debug('progpath: \"{}\"'.format(progpath))
+    log.debug('progname: \"{}\"'.format(progname))
+
+    parser = argparse.ArgumentParser(prog = progname)
+    parser.add_argument('--project', 
+                        default = 'default',
+                        dest =  'project',
+                        help = ('the project'),
+                       )
+    parser.add_argument('--multibuild', 
+                        action="store_true",
+                        dest =  'multibuild',
+                        help = ('iterate over all folders in the project cfg dir'),
+                       )
+    args = parser.parse_args()
+
+    project=args.project
+    multibuild=args.multibuild
+
+    log.debug('removing container deploy-running-{}'.format(project))
+
+    subprocess.run(['podman', 'rm',  '-if',  'deploy-running-{}'.format(project)])
+
+    log.debug('starting new deploy-running-{}'.format(project))
+
+    if not 'ANSIBLE_CFG_DIR' in os.environ:
+        os.environ['ANSIBLE_CFG_DIR'] = '/srv/{}/{}'.format(progname, project)
+    if not os.path.isdir(os.environ['ANSIBLE_CFG_DIR']):
+        log.debug('ANSIBLE_CFG_DIR directory {} does not exist - exiting'.format(os.environ['ANSIBLE_CFG_DIR']))
+        sys.exit(1)
+
+    log.debug('ANSIBLE_CFG_DIR "{}"'.format(os.environ.get('ANSIBLE_CFG_DIR')))
+
+    #if not 'ANSIBLE_OUT_DIR' in os.environ:
+    #    os.environ['ANSIBLE_OUT_DIR'] = '/srv/containers/prj/{}/{}/data'.format(project, progname)
+    #os.makedirs(os.environ['ANSIBLE_OUT_DIR'], mode=0o755, exist_ok=True)
+
+    #log.debug('ANSIBLE_OUT_DIR "{}"'.format(os.environ.get('ANSIBLE_OUT_DIR')))
+
+    subprocess.run(['podman', 'run',
+                    '--rm',
+                    '--name', 'deploy-running-{}'.format(project),
+                    '--volume', '{}:/srv/ansible'.format(os.environ.get('ANSIBLE_CFG_DIR')),
+                    '--volume', '/root/.ssh:/root/.ssh',
+                    '--entrypoint', '/bin/bash',
+                    '-it',
+                    '--net', 'host',
+                    'deploy:latest'
+                   ])
+
+if __name__ == '__main__':
+    sys.exit(main())
