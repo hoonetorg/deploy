@@ -1,4 +1,4 @@
-FROM docker.io/library/python:3-slim-buster AS deploy-base
+FROM quay.io/hoocloud/python:3-slim-buster AS deploy-base
 
 MAINTAINER Holger Fischer <holger.fischer@hoonet.org>
 
