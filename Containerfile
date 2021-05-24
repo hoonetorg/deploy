@@ -1,4 +1,4 @@
-FROM quay.io/hoocloud/python:3-slim-buster AS deploy-base
+FROM quay.io/hoocloud/python:3-slim-bullseye AS deploy-base
 
 MAINTAINER Holger Fischer <holger.fischer@hoonet.org>
 
