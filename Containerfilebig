@@ -1,4 +1,4 @@
-FROM docker.io/library/python:3-buster AS deploy-base
+FROM quay.io/hoocloud/python:3-bullseye AS deploy-base
 
 MAINTAINER Holger Fischer <holger.fischer@hoonet.org>
 
